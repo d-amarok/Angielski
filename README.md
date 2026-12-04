@@ -5,7 +5,7 @@ Statyczna aplikacja webowa PWA (mobile-first, ciemny motyw) do nauki mówienia i
 ## Funkcje
 
 - **3 oddzielne profile**: **Daniel**, **Monika**, **Basia** — każdy z własnym zapisem w `localStorage` (poziom `A2`/`B1`/`B2`, historia, statystyki, Bank Błędów, ustawienia głosu) oraz **Eksportem / Importem JSON** (scalanie lub nadpisanie).
-- **Wspólny klucz Gemini API**: jeden klucz (`AQ...`, projekt *Gemini Project Daniel*) zapisywany lokalnie w `localStorage`, domyślny model `gemini-3.5-flash-lite` (z przełącznikiem na `gemini-3.8-flash`). Wszystkie żądania używają wyłącznie nagłówka `Authorization: Bearer` (nigdy `?key=` w URL).
+- **Wspólny klucz Gemini API**: jeden klucz (`AQ...`, projekt *Gemini Project Daniel*) zapisywany lokalnie w `localStorage`, domyślny model `gemini-3.5-flash-lite` (z przełącznikiem na `gemini-3.8-flash`). Wszystkie żądania używają wyłącznie nagłówka `x-goog-api-key` (tak jak w oficjalnym SDK `@google/genai`, nigdy `?key=` w URL).
 - **Bezpłatne Web Speech API**: rozpoznawanie mowy (`en-US` / `en-GB`), wybór głosu lektora i tempa (`0.8x`, `1.0x`, `1.2x`), duży przycisk mikrofonu „Mów” oraz opcjonalne pole tekstowe.
 - **Trening ucha (Najpierw słuchaj)**: domyślne rozmazanie (blur) odpowiedzi AI — odsłuchujesz (normalnie lub `0.8x`) i odkrywasz tekst dotknięciem dopiero wtedy, gdy potrzebujesz.
 - **4 tryby nauki**:

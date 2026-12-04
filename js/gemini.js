@@ -1,6 +1,6 @@
 /**
  * Gemini REST API Client (Interactions API v1)
- * IMPORTANT: Authenticates strictly via `Authorization: Bearer <KEY>` header.
+ * IMPORTANT: Authenticates strictly via HTTP header (`x-goog-api-key`, same as @google/genai SDK).
  * Never appends `?key=` to any URL.
  */
 
@@ -88,13 +88,17 @@ async function callGeminiInteraction({ apiKey, model, systemInstruction, input, 
     };
   }
 
+  const authHeaders = key.startsWith('ya29.')
+    ? { 'Authorization': `Bearer ${key}` }
+    : { 'x-goog-api-key': key };
+
   let response;
   try {
     response = await fetch(GEMINI_INTERACTIONS_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${key}`
+        ...authHeaders
       },
       body: JSON.stringify(body)
     });

@@ -1617,7 +1617,7 @@ function bindEvents() {
     state.global = saveGlobalSettings({ apiKey, model });
 
     els.apiTestStatus.className = 'api-status loading';
-    els.apiTestStatus.textContent = `⏳ Testuję połączenie z ${model} (Authorization: Bearer)...`;
+    els.apiTestStatus.textContent = `⏳ Testuję połączenie z ${model} (nagłówek x-goog-api-key)...`;
     els.apiTestStatus.classList.remove('hidden');
     els.btnTestApi.disabled = true;
 
