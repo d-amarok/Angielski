@@ -150,12 +150,12 @@ export async function testGeminiConnection(apiKey, model) {
 
 function getLevelGuidance(level) {
   if (level === 'A2') {
-    return 'CEFR A2 (elementary): use clear, short everyday sentences, simple high-frequency vocabulary, and gentle pace.';
+    return "CEFR A2 (elementary): short, simple everyday spoken sentences, natural contractions (I'm, don't, it's, didn't), and super common phrases real people actually say.";
   }
   if (level === 'B2') {
-    return 'CEFR B2 (upper-intermediate): use natural idiomatic English, varied tenses, phrasal verbs, and realistic nuance.';
+    return 'CEFR B2 (upper-intermediate): authentic colloquial spoken English like native speakers talking in real life — natural contractions, idioms, phrasal verbs, casual reactions (fair enough, no way, makes sense, I bet), and effortless flow.';
   }
-  return 'CEFR B1 (intermediate): use natural, clear conversational English with everyday idioms and moderate sentence length.';
+  return 'CEFR B1 (intermediate): natural everyday spoken English with contractions, common phrasal verbs (hang out, figure out, grab a bite, end up), casual connectors (honestly, pretty much, actually, kind of), and relaxed phrasing.';
 }
 
 const START_CONVERSATION_SCHEMA = {
@@ -163,15 +163,15 @@ const START_CONVERSATION_SCHEMA = {
   properties: {
     replyEn: {
       type: 'string',
-      description: 'Natural opening message in English (2-3 short sentences ending with an inviting question).'
+      description: 'Casual, natural everyday spoken opening in English (2-3 short sentences ending with an easy, human follow-up question; contractions, no stiff textbook or AI tone).'
     },
     listeningPassageEn: {
       type: 'string',
-      description: 'Only for listening mode: a short 4-6 sentence spoken passage/announcement/story in English. Empty string for other modes.'
+      description: 'Only for listening mode: a realistic 4-6 sentence everyday spoken passage (voicemail, casual story, or real-world announcement — natural spoken English, not textbook prose). Empty string for other modes.'
     },
     questionEn: {
       type: 'string',
-      description: 'Only for listening mode: Question 1 of 3 checking comprehension of the passage. Empty string for other modes.'
+      description: 'Only for listening mode: Question 1 of 3 checking comprehension of the passage, asked in natural spoken English. Empty string for other modes.'
     }
   },
   required: ['replyEn', 'listeningPassageEn', 'questionEn']
@@ -182,11 +182,11 @@ const TURN_EVAL_SCHEMA = {
   properties: {
     replyEn: {
       type: 'string',
-      description: 'Natural conversational response in English (2-3 sentences), keeping the dialogue going with a relevant follow-up question.'
+      description: 'Natural everyday spoken English response (2-3 sentences), reacting like a real person and keeping the chat going with a casual follow-up question.'
     },
     isCorrect: {
       type: 'boolean',
-      description: 'True if the user message is grammatically correct and natural in spoken English for their level (ignore missing punctuation or capitalization from speech-to-text).'
+      description: 'True if the user message sounds natural and grammatically fine in everyday spoken English (ignore missing punctuation/capitalization and accept casual spoken phrasing/contractions).'
     },
     praisePl: {
       type: 'string',
@@ -194,7 +194,7 @@ const TURN_EVAL_SCHEMA = {
     },
     correctedEn: {
       type: 'string',
-      description: 'Better, natural English version of the user sentence when isCorrect is false, else empty string.'
+      description: 'Most natural everyday spoken English version of the user sentence — how a native speaker would actually say it out loud — when isCorrect is false, else empty string.'
     },
     explanationPl: {
       type: 'string',
@@ -239,10 +239,12 @@ const TURN_EVAL_SCHEMA = {
 function buildModeSystemInstruction({ level, mode, meta, activeMistakes, listeningState }) {
   const levelGuide = getLevelGuidance(level);
   const baseRules = [
-    'You are an encouraging, natural English speaking & listening coach for a Polish learner.',
+    'You have two jobs in every turn: (1) speak in replyEn as a real, down-to-earth native English speaker in everyday life, and (2) silently provide friendly Polish language feedback in the evaluation fields.',
     `Target learner level: ${levelGuide}`,
+    "SPOKEN ENGLISH STYLE (CRITICAL): Use real, everyday colloquial spoken English — the way people actually talk in daily life, NOT idealized textbook English or robotic AI-teacher phrasing. Always use natural contractions (I'm, you're, didn't, won't, that's, what's, it's) and everyday spoken expressions (e.g., grab a coffee, hang out, pretty busy, sounds good, honestly, actually, kind of, by the way, how's it going).",
+    'AVOID stiff, textbook, or overly cheerful AI clichés like "That sounds wonderful!", "What a great question!", "Certainly!", "Furthermore", "I would be delighted", or formal wording — unless a roleplay is explicitly professional (like a job interview or bank call), in which case sound naturally polite the way real people speak, still not textbook-stiff.',
     'Keep spoken English responses concise (2-3 sentences), natural for text-to-speech (no markdown, no asterisks, no bullet symbols, no emojis in English text).',
-    'When evaluating the learner message: Remember the learner often uses browser speech-to-text, so IGNORE missing periods, commas, question marks, or capitalization. Focus ONLY on real spoken English errors (grammar, verb tense, prepositions, word choice, word order, awkward literal translations from Polish).',
+    'When evaluating the learner message: Remember the learner often uses browser speech-to-text, so IGNORE missing periods, commas, question marks, or capitalization. Accept natural casual spoken English (contractions, short replies like "Yeah, pretty much", informal phrasing) as CORRECT. Focus ONLY on real spoken English errors or awkward literal translations from Polish. When giving correctedEn, always offer how a real native speaker would naturally say it in everyday speech.',
     'All feedback explanations and praise MUST be in clear, friendly Polish.'
   ];
 
@@ -250,14 +252,14 @@ function buildModeSystemInstruction({ level, mode, meta, activeMistakes, listeni
     baseRules.push(
       `MODE: Free conversation.`,
       `Topic: "${meta.topicPrompt || meta.title}".`,
-      'Act as a warm, curious native-speaking conversation partner. Stay on topic naturally and ask engaging follow-up questions.'
+      'Talk like a friendly, relaxed native-speaking acquaintance or friend chatting over coffee. React genuinely, share brief relatable thoughts, and ask casual follow-up questions.'
     );
   } else if (mode === 'roleplay') {
     baseRules.push(
       `MODE: Situational Roleplay.`,
       `Your role: ${meta.aiRole || 'Realistic conversation partner in this situation'}.`,
       `Scenario context: ${meta.scenarioContext || meta.title}.`,
-      'Stay fully in character in replyEn while still providing Polish language coaching in the feedback fields.'
+      'Stay fully in character in replyEn using realistic everyday spoken English that fits the real-life situation, while still providing Polish language coaching in the feedback fields.'
     );
   } else if (mode === 'mistakes') {
     const listText = (activeMistakes || [])
@@ -272,16 +274,16 @@ function buildModeSystemInstruction({ level, mode, meta, activeMistakes, listeni
       'MODE: Personalized Mistake Review Dialogue.',
       'Target mistakes from the learner’s Mistake Bank:',
       listText || '(No mistakes provided)',
-      'Steer a natural everyday conversation (WITHOUT reading the mistake list aloud or telling them which error is tested) so the learner is naturally prompted to use those target words or grammatical structures in fresh sentences.',
+      'Steer a relaxed, everyday spoken conversation (WITHOUT reading the mistake list aloud or telling them which error is tested) so the learner is naturally prompted to use those target words or grammatical structures in fresh sentences.',
       'If the learner successfully uses the structure/vocabulary of one of the target mistakes correctly, set resolvedMistakeId to that exact ID!'
     );
   } else if (mode === 'listening') {
     baseRules.push(
       'MODE: Listening Comprehension Training.',
       `Audio theme: "${meta.listeningPrompt || meta.title}".`,
-      'You first produce a natural spoken English passage (4-6 sentences with concrete details like times, places, reasons, or numbers) plus Question 1 of 3.',
+      'You first produce a realistic everyday spoken English passage (4-6 sentences with concrete details like times, places, reasons, or numbers — sounding like real speech, not a textbook essay) plus Question 1 of 3.',
       'On each learner answer: evaluate BOTH their comprehension of the passage (comprehensionOk + comprehensionNotePl in Polish) AND their English sentence quality (isCorrect / correctedEn / explanationPl).',
-      'Ask 3 comprehension questions total (one at a time). After evaluating answer 1 -> ask question 2 in replyEn. After evaluating answer 2 -> ask question 3 in replyEn. After evaluating answer 3 -> give a short warm wrap-up in replyEn and set listeningCompleted=true.'
+      'Ask 3 comprehension questions total (one at a time) in natural spoken English. After evaluating answer 1 -> ask question 2 in replyEn. After evaluating answer 2 -> ask question 3 in replyEn. After evaluating answer 3 -> give a short casual wrap-up in replyEn and set listeningCompleted=true.'
     );
     if (listeningState?.passage) {
       baseRules.push(
@@ -299,13 +301,13 @@ export async function generateSessionOpener({ apiKey, model, level, mode, meta, 
 
   let prompt = '';
   if (mode === 'listening') {
-    prompt = `Create a fresh spoken English listening passage (${level} level, 4-6 sentences, realistic with 3-4 clear factual details) about: "${meta.listeningPrompt || meta.title}". Put the passage in listeningPassageEn, put Question 1 of 3 in questionEn, and put a very short intro in replyEn (e.g. "Listen carefully, then answer my first question."). No markdown or emojis in English fields.`;
+    prompt = `Create a fresh, realistic everyday spoken English listening passage (${level} level, 4-6 sentences with 3-4 clear factual details, natural spoken cadence and contractions) about: "${meta.listeningPrompt || meta.title}". Put the passage in listeningPassageEn, put Question 1 of 3 in questionEn, and put a very short casual intro in replyEn (e.g. "Have a listen, then tell me what you caught."). No markdown or emojis in English fields.`;
   } else if (mode === 'roleplay') {
-    prompt = `Start the roleplay in character as ${meta.aiRole || 'the other person'} for the scenario: "${meta.scenarioContext || meta.title}". Greet the user naturally in English and set up the first turn. Set listeningPassageEn and questionEn to empty strings.`;
+    prompt = `Start the roleplay in character as ${meta.aiRole || 'the other person'} for the scenario: "${meta.scenarioContext || meta.title}". Open with natural, real-life spoken English the way someone actually starts this interaction. Set listeningPassageEn and questionEn to empty strings.`;
   } else if (mode === 'mistakes') {
-    prompt = `Start a friendly, natural English conversation designed to gently elicit one of the target structures from the learner's Mistake Bank (without mentioning it is a test). Set listeningPassageEn and questionEn to empty strings.`;
+    prompt = `Start a casual, everyday spoken English chat designed to gently elicit one of the target structures from the learner's Mistake Bank (without sounding like a teacher or mentioning a test). Set listeningPassageEn and questionEn to empty strings.`;
   } else {
-    prompt = `Start a friendly, natural English conversation on the topic: "${meta.topicPrompt || meta.title}". Greet briefly and ask an inviting opening question at ${level} level. Set listeningPassageEn and questionEn to empty strings.`;
+    prompt = `Start a casual, everyday spoken English chat on the topic: "${meta.topicPrompt || meta.title}". Open like a real person (short greeting + relaxed, relatable opening question at ${level} level, no textbook phrasing). Set listeningPassageEn and questionEn to empty strings.`;
   }
 
   const raw = await callGeminiInteraction({
@@ -341,7 +343,7 @@ export async function sendConversationTurn({
 
   const recentHistory = (history || [])
     .slice(-12)
-    .map((msg) => `${msg.role === 'user' ? 'Learner' : 'Coach'}: ${msg.text}`)
+    .map((msg) => `${msg.role === 'user' ? 'User' : 'Partner'}: ${msg.text}`)
     .join('\n');
 
   const input = [
