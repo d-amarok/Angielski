@@ -46,6 +46,7 @@ const state = {
   mistakeFilter: 'active', // 'active' | 'mastered' | 'all'
   isSending: false,
   isRecording: false,
+  isFinalizingRecording: false,
   keyboardOpen: !isRecognitionSupported(),
   pendingImport: null, // { targetProfileId, parsed }
   toastTimer: null
@@ -95,6 +96,7 @@ const els = {
   voiceDock: $('voice-dock'),
   interimBar: $('interim-bar'),
   interimText: $('interim-text'),
+  btnCancelMic: $('btn-cancel-mic'),
   textInputRow: $('text-input-row'),
   chatTextInput: $('chat-text-input'),
   btnSendText: $('btn-send-text'),
@@ -200,8 +202,9 @@ function speakWithProfileVoice(text, overrideRate = null) {
    ========================================================================== */
 function showProfileScreen() {
   stopSpeaking();
-  stopListening();
+  stopListening({ submit: false });
   state.isRecording = false;
+  state.isFinalizingRecording = false;
   els.appShell.classList.add('hidden');
   els.viewProfiles.classList.remove('hidden');
   renderProfileScreen();
@@ -299,8 +302,9 @@ function updateTopbar() {
    ========================================================================== */
 function switchTab(tabName) {
   state.activeTab = tabName;
-  stopListening();
+  stopListening({ submit: false });
   state.isRecording = false;
+  state.isFinalizingRecording = false;
   updateMicButtonUI();
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
@@ -592,7 +596,9 @@ async function startSession({ mode, title, subtitle, meta }) {
   if (state.isSending) return;
 
   stopSpeaking();
-  stopListening();
+  stopListening({ submit: false });
+  state.isRecording = false;
+  state.isFinalizingRecording = false;
 
   const activeMistakes = mode === 'mistakes' ? getActiveMistakes().slice(0, 6) : [];
   if (mode === 'mistakes' && activeMistakes.length === 0) {
@@ -697,8 +703,9 @@ async function handleSendUserMessage(rawText) {
   if (!ensureApiKeyOrPrompt()) return;
 
   stopSpeaking();
-  stopListening();
+  stopListening({ submit: false });
   state.isRecording = false;
+  state.isFinalizingRecording = false;
   state.isSending = true;
 
   const session = state.profile.activeSession;
@@ -987,14 +994,14 @@ function updateDockUI() {
 }
 
 function updateMicButtonUI() {
-  els.btnMic.disabled = state.isSending;
+  els.btnMic.disabled = state.isSending || state.isFinalizingRecording;
   els.btnMic.classList.toggle('recording', state.isRecording);
   els.interimBar.classList.toggle('hidden', !state.isRecording);
 
   if (state.isRecording) {
     els.micIcon.textContent = '⏹️';
-    els.micLabel.textContent = 'Zatrzymaj';
-  } else if (state.isSending) {
+    els.micLabel.textContent = 'Wyślij';
+  } else if (state.isSending || state.isFinalizingRecording) {
     els.micIcon.textContent = '⏳';
     els.micLabel.textContent = 'Czekaj...';
   } else {
@@ -1004,12 +1011,13 @@ function updateMicButtonUI() {
 }
 
 function toggleMicrophone() {
-  if (state.isSending) return;
+  if (state.isSending || state.isFinalizingRecording) return;
 
   if (state.isRecording) {
-    stopListening();
+    state.isFinalizingRecording = true;
     state.isRecording = false;
     updateMicButtonUI();
+    stopListening({ submit: true });
     return;
   }
 
@@ -1022,7 +1030,8 @@ function toggleMicrophone() {
   }
 
   state.isRecording = true;
-  els.interimText.textContent = `Słucham (${state.profile.voice.accent})...`;
+  state.isFinalizingRecording = false;
+  els.interimText.textContent = `Słucham (${state.profile.voice.accent}) — kliknij „Wyślij”, gdy skończysz...`;
   updateMicButtonUI();
 
   const started = startListening({
@@ -1032,22 +1041,32 @@ function toggleMicrophone() {
     },
     onFinal: (finalText) => {
       state.isRecording = false;
+      state.isFinalizingRecording = false;
       updateMicButtonUI();
       handleSendUserMessage(finalText);
     },
+    onEmpty: () => {
+      state.isRecording = false;
+      state.isFinalizingRecording = false;
+      updateMicButtonUI();
+      showToast('Nie wykryto wypowiedzi. Kliknij „Mów” i spróbuj ponownie.', 2800);
+    },
     onError: (msg) => {
       state.isRecording = false;
+      state.isFinalizingRecording = false;
       updateMicButtonUI();
       showToast(msg, 3400);
     },
     onEnd: () => {
       state.isRecording = false;
+      state.isFinalizingRecording = false;
       updateMicButtonUI();
     }
   });
 
   if (!started) {
     state.isRecording = false;
+    state.isFinalizingRecording = false;
     updateMicButtonUI();
   }
 }
@@ -1240,6 +1259,9 @@ function bindEvents() {
 
   els.btnNewChat.addEventListener('click', () => {
     stopSpeaking();
+    stopListening({ submit: false });
+    state.isRecording = false;
+    state.isFinalizingRecording = false;
     state.showingLauncher = true;
     renderChatView();
   });
@@ -1467,6 +1489,15 @@ function bindEvents() {
 
   // Voice dock controls
   els.btnMic.addEventListener('click', toggleMicrophone);
+
+  els.btnCancelMic.addEventListener('click', () => {
+    if (!state.isRecording && !state.isFinalizingRecording) return;
+    stopListening({ submit: false });
+    state.isRecording = false;
+    state.isFinalizingRecording = false;
+    updateMicButtonUI();
+    showToast('Anulowano nagrywanie.');
+  });
 
   els.btnAccentQuick.addEventListener('click', () => {
     if (!state.profile) return;
